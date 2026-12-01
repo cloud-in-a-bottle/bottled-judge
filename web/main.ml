@@ -68,14 +68,16 @@ let submit_form (c : Bj.Contest.t) =
   "<p><label>Or upload a file <input type=\"file\" name=\"file\"></label></p>" ^
   "<p><button type=\"submit\">Submit</button></p></form>"
 
+let records folder read belongs =
+  Array.to_list (Sys.readdir folder) |> List.filter Bj.Sub.id_ok |>
+  List.filter_map (fun id ->
+    try let entry = read (path folder id) in
+      if belongs entry then Some entry else None
+    with _ -> None)
+
 let submissions c =
-  let items dir =
-    let folder = path (data ()) dir in
-    let names = List.filter Bj.Sub.id_ok (Array.to_list (Sys.readdir folder)) in
-    List.filter_map (fun id ->
-      try let s = Bj.Sub.read (path folder id) in
-        if s.contest = Filename.basename c.Bj.Contest.dir then Some s else None
-      with _ -> None) names in
+  let items dir = records (path (data ()) dir) Bj.Sub.read (fun (s : Bj.Sub.t) ->
+    s.contest = Filename.basename c.Bj.Contest.dir) in
   List.sort (fun a b -> String.compare b.Bj.Sub.id a.id) (List.append (items "pending") (items "done"))
 
 let official c = List.filter (fun s -> not s.Bj.Sub.practice) (submissions c)
@@ -122,13 +124,8 @@ let scoreboard c =
   render 1 (-1) 0 rows ^ "</tbody></table>"
 
 let hacks c =
-  let entries status =
-    let dir = path (path (data ()) "hacks") status in
-    List.filter_map (fun id ->
-      if not (Bj.Sub.id_ok id) then None else try
-        let h = Bj.Hack.read (path dir id) in
-        if h.contest = Filename.basename c.Bj.Contest.dir then Some h else None
-      with _ -> None) (Array.to_list (Sys.readdir dir)) in
+  let entries status = records (path (path (data ()) "hacks") status) Bj.Hack.read
+    (fun (h : Bj.Hack.t) -> h.contest = Filename.basename c.Bj.Contest.dir) in
   List.sort (fun a b -> String.compare b.Bj.Hack.id a.id)
     (List.append (entries "pending") (entries "done"))
 
@@ -140,6 +137,16 @@ let hack_result h =
 let require_user () = match Account.current () with
   | Some user -> user
   | None -> fail "401 Unauthorized" "Sign in first"
+
+let uploaded fields field =
+  let file = match List.assoc_opt "file" fields with Some s -> s | None -> "" in
+  if file <> "" then file else match List.assoc_opt field fields with Some s -> s | None -> ""
+
+let request_id fields =
+  let id = Bj.Form.get fields "request" in
+  if not (Bj.Sub.id_ok id) || (match !(Peer.request) with Some signed -> signed <> id | None -> false) then
+    fail "400 Bad Request" "Invalid request ID";
+  id
 
 let hack_form (c : Bj.Contest.t) =
   match Account.current () with
@@ -168,13 +175,9 @@ let post_hack ?fields (c : Bj.Contest.t) =
     fail "403 Forbidden" "Invalid form token";
   let target = Bj.Form.get fields "target" in
   if not (Bj.Sub.id_ok target) then fail "400 Bad Request" "Invalid target";
-  let file = match List.assoc_opt "file" fields with Some s -> s | None -> "" in
-  let pasted = match List.assoc_opt "input" fields with Some s -> s | None -> "" in
-  let input = if file <> "" then file else pasted in
+  let input = uploaded fields "input" in
   if input = "" || String.length input > 65536 then fail "400 Bad Request" "Input must be 1 to 65536 bytes";
-  let id = Bj.Form.get fields "request" in
-  if not (Bj.Sub.id_ok id) || (match !(Peer.request) with Some signed -> signed <> id | None -> false) then
-    fail "400 Bad Request" "Invalid request ID";
+  let id = request_id fields in
   Peer.with_request_lock (fun () -> Bj.Contest.with_lock c.dir (fun () ->
     let pending = path (path (path (data ()) "hacks") "pending") id in
     let done_file = path (path (path (data ()) "hacks") "done") id in
@@ -208,13 +211,9 @@ let post ?fields (c : Bj.Contest.t) =
   let p = segment (Bj.Form.get fields "problem") in
   ignore (problem c p);
   let lang = try Bj.Lang.of_string (Bj.Form.get fields "lang") with _ -> fail "400 Bad Request" "Unknown language" in
-  let file = match List.assoc_opt "file" fields with Some s -> s | None -> "" in
-  let paste = match List.assoc_opt "source" fields with Some s -> s | None -> "" in
-  let source = if file <> "" then file else paste in
+  let source = uploaded fields "source" in
   if source = "" || String.length source > 65536 then fail "400 Bad Request" "Source must be between 1 and 65536 bytes";
-  let id = Bj.Form.get fields "request" in
-  if not (Bj.Sub.id_ok id) || (match !(Peer.request) with Some signed -> signed <> id | None -> false) then
-    fail "400 Bad Request" "Invalid request ID";
+  let id = request_id fields in
   let s : Bj.Sub.t = { id; contest = Filename.basename c.Bj.Contest.dir; problem = p; author = user.author; lang;
     at = int_of_float (Unix.gettimeofday () *. 1000.); attempts = 0; practice; result = None; source } in
   let dir = path (data ()) "pending" in
