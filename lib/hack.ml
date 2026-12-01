@@ -16,9 +16,10 @@ let read file =
   let fields, body = Kv.read file in
   let get = Kv.get fields in
   let result = Option.map outcome_of_string (List.assoc_opt "outcome" fields) in
-  if result = Some Success && not (List.mem_assoc "answer-size" fields) then
+  let answer_size = List.assoc_opt "answer-size" fields in
+  if result = Some Success && answer_size = None then
     failwith "Successful hack needs an answer";
-  let input, expected = match List.assoc_opt "answer-size" fields with
+  let input, expected = match answer_size with
     | None -> body, None
     | Some value ->
         let size = int_of_string value in
