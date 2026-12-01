@@ -362,6 +362,15 @@ let home () =
      else "<ul>" ^ String.concat "" local ^ "</ul>") ^
     remote ^ (if drafts = [] then "" else "<h2>Drafts</h2><ul>" ^ String.concat "" drafts ^ "</ul>")))
 
+let contest_request c tail body =
+  error_contest := Some (c, !prefix, tail);
+  let fields () = Option.map (Bj.Form.parse (env "CONTENT_TYPE")) body in
+  match env "REQUEST_METHOD", tail with
+  | "GET", _ -> get c tail
+  | "POST", [ "submit" ] -> post ?fields:(fields ()) c
+  | "POST", [ "hack" ] -> post_hack ?fields:(fields ()) c
+  | _ -> fail "405 Method Not Allowed" "Method not allowed"
+
 let route () =
   let uri = env "REQUEST_URI" in
   let uri = match String.index_opt uri '?' with None -> uri | Some i -> String.sub uri 0 i in
@@ -384,25 +393,15 @@ let route () =
   | "" :: "api" :: "federation" :: "v1" :: "contests" :: id :: tail when Bj.Contest.id_ok id ->
       let c = contest id in
       prefix := "/contests/" ^ Account.domain () ^ "/" ^ id;
-      let user, request, body = Peer.incoming () in
-      Account.remote := Some user;
-      Peer.request := (if env "REQUEST_METHOD" = "POST" then Some request else None);
-      error_contest := Some (c, !prefix, tail);
-      (match env "REQUEST_METHOD", tail with
-       | "GET", _ -> get c tail
-       | "POST", [ "submit" ] -> post ~fields:(Bj.Form.parse (env "CONTENT_TYPE") body) c
-       | "POST", [ "hack" ] -> post_hack ~fields:(Bj.Form.parse (env "CONTENT_TYPE") body) c
-       | _ -> fail "405 Method Not Allowed" "Method not allowed")
+       let user, request, body = Peer.incoming () in
+       Account.remote := Some user;
+       Peer.request := (if env "REQUEST_METHOD" = "POST" then Some request else None);
+       contest_request c tail (Some body)
   | "" :: "contests" :: id :: tail when Bj.Contest.id_ok id ->
       prefix := "/contests/" ^ id;
-      let tail = if tail = [ "" ] then [] else tail in
-      let c = contest id in
-      error_contest := Some (c, !prefix, tail);
-      (match env "REQUEST_METHOD", tail with
-       | "GET", _ -> get c tail
-       | "POST", [ "submit" ] -> post c
-       | "POST", [ "hack" ] -> post_hack c
-       | _ -> fail "405 Method Not Allowed" "Method not allowed")
+       let tail = if tail = [ "" ] then [] else tail in
+       let c = contest id in
+       contest_request c tail None
   | "" :: "contests" :: host :: id :: tail when Peer.name_ok host && Bj.Contest.id_ok id ->
       Peer.forward host id (if tail = [ "" ] then [] else tail)
   | _ -> fail "404 Not Found" "Not found"
