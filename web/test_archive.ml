@@ -1,5 +1,7 @@
 let path = Filename.concat
 
+let strip_tests_prefix name = String.sub name 6 (String.length name - 6)
+
 let contents zip =
   let entries = Zip.entries zip in
   if List.length entries > 401 then failwith "At most 200 test pairs are allowed";
@@ -14,7 +16,7 @@ let contents zip =
       false
     end else begin
       if not (String.starts_with ~prefix:"tests/" name) then failwith "The ZIP must contain only tests/";
-      let file = String.sub name 6 (String.length name - 6) in
+      let file = strip_tests_prefix name in
       let extension = if Filename.check_suffix file ".in" then ".in"
         else if Filename.check_suffix file ".out" then ".out" else failwith "Expected numbered .in/.out files" in
       let number = Filename.chop_suffix file extension in
@@ -53,7 +55,7 @@ let replace folder archive_bytes =
     Fun.protect ~finally:(fun () -> Zip.close_in zip) (fun () ->
       let entries = contents zip in
       List.iter (fun (entry : Zip.entry) ->
-        let name = String.sub entry.filename 6 (String.length entry.filename - 6) in
+        let name = strip_tests_prefix entry.filename in
         let bytes = Zip.read_entry zip entry in
         if String.length bytes <> entry.uncompressed_size || String.length bytes > 2097152 then
           failwith "Invalid test size";
