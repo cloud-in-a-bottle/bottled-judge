@@ -20,7 +20,4 @@ let write p h b =
   List.iter (fun (k, v) -> Printf.fprintf oc "%s: %s\n" k v) h;
   output_char oc '\n';
   output_string oc b;
-  flush oc;
-  Unix.fsync (Unix.descr_of_out_channel oc);
-  close_out oc;
-  Sys.rename t p
+  File.finish_write oc t p

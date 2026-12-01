@@ -17,10 +17,7 @@ let write p contents mode =
   let temp = path (Filename.dirname p) ("." ^ Filename.basename p ^ "." ^ Sub.id ()) in
   let oc = open_out_gen [ Open_wronly; Open_creat; Open_excl; Open_binary ] mode temp in
   output_string oc contents;
-  flush oc;
-  Unix.fsync (Unix.descr_of_out_channel oc);
-  close_out oc;
-  Sys.rename temp p
+  File.finish_write oc temp p
 
 let title s =
   if String.length s = 0 || String.length s > 100 ||
