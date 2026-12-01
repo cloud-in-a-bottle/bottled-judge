@@ -167,8 +167,7 @@ let user_page name =
     "<p><label>New password <input type=\"password\" name=\"password\" required minlength=\"12\" maxlength=\"128\" autocomplete=\"new-password\"></label></p>" ^
     "<button>Reset password</button></form>" ^
     (if username = (admin ()).username then "" else
-      "<form method=\"post\" enctype=\"multipart/form-data\" action=\"/users/" ^ username ^ "/delete\">" ^
-      csrf () ^ "<button>Delete account</button></form>"))
+      post_button ("/users/" ^ username ^ "/delete") "Delete account"))
 
 let reset_user name =
   let username = Account.normalize name in
