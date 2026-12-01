@@ -3,6 +3,8 @@ let uid = 20000
 
 type lim = { cpu : int; wall : int; mem : int; nproc : int; fsize : int }
 
+let compile_limits = { cpu = 30000; wall = 30000; mem = 2048; nproc = 64; fsize = 2 * cap }
+
 let compiler : Bj.Lang.t -> string array = function
   | C -> [| "gcc"; "-std=c23"; "-O2"; "-o"; "main"; "main.c"; "-lm" |]
   | Cpp -> [| "g++"; "-std=c++23"; "-O2"; "-o"; "main"; "main.cpp" |]
@@ -81,7 +83,7 @@ let build x d =
   let cc = compiler x and e = Filename.concat d "ce" in
   if cc = [||] then (true, 0, 0, "")
   else begin
-    let k, st, c, w = sandbox { cpu = 30000; wall = 30000; mem = 2048; nproc = 64; fsize = 2 * cap } "/dev/null" "/dev/null" e d cc in
+    let k, st, c, w = sandbox compile_limits "/dev/null" "/dev/null" e d cc in
     if not (regular e) then (false, c, w, "invalid compiler output")
     else begin
       let ic = open_in_bin e in
@@ -268,7 +270,7 @@ let oracle_output h =
   Unix.chown script uid uid;
   let limits = { cpu = 5000; wall = 6000; mem = 512; nproc = 8; fsize = 1048576 } in
   let compiled, compiled_status, _, _ = sandbox
-    { cpu = 30000; wall = 30000; mem = 2048; nproc = 64; fsize = 2 * cap }
+    compile_limits
     "/dev/null" "/dev/null" "/dev/null" scratch
     [| "ocamlopt"; "-o"; "oracle"; "oracle.ml" |] in
   if compiled || compiled_status <> WEXITED 0 then Error Bj.Hack.Error else
