@@ -250,6 +250,10 @@ let next_from_query () =
 
 let destination next = if next = "" then "/" else "/" ^ next
 
+let session_redirect token next =
+  redirect ~headers:[ "Set-Cookie", cookie token (env "HTTP_X_FORWARDED_PROTO" = "https") ]
+    (destination next)
+
 let form action next label =
   "<form method=\"post\" enctype=\"multipart/form-data\" action=\"/" ^ action ^ "\">" ^
   "<p><label>Username <input name=\"username\" required minlength=\"3\" maxlength=\"24\" pattern=\"[A-Za-z0-9_-]{3,24}\" autocomplete=\"username\"></label></p>" ^
@@ -284,16 +288,14 @@ let handle name =
       let username = Bj.Form.get fields "username" and password = Bj.Form.get fields "password" in
       let next = next_path (Bj.Form.get fields "next") in
       let token = signup username password in
-      redirect ~headers:[ "Set-Cookie", cookie token (env "HTTP_X_FORWARDED_PROTO" = "https") ]
-        (destination next)
+      session_redirect token next
   | "POST", "login" ->
       let fields = Bj.Form.read (env "CONTENT_TYPE") (env "CONTENT_LENGTH") in
       let username = Bj.Form.get fields "username" and password = Bj.Form.get fields "password" in
       let next = next_path (Bj.Form.get fields "next") in
       (match login username password with
       | Some token ->
-          redirect ~headers:[ "Set-Cookie", cookie token (env "HTTP_X_FORWARDED_PROTO" = "https") ]
-            (destination next)
+          session_redirect token next
       | None -> send "401 Unauthorized" "Sign in" ("<p>Incorrect username or password.</p>" ^ form "login" next "Sign in"))
   | "POST", "logout" ->
       let user = match local () with
