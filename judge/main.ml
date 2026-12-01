@@ -237,17 +237,17 @@ let process id =
     end
   end
 
-let first_pending () =
-  let files = Array.to_list (Sys.readdir (pending ())) in
+let first_in folder =
+  let files = Array.to_list (Sys.readdir folder) in
   let files = List.filter Bj.Sub.id_ok files in
   match List.sort compare files with [] -> None | id :: _ -> Some id
+
+let first_pending () = first_in (pending ())
 
 let hack_pending () = path (path (data ()) "hacks") "pending"
 let hack_done () = path (path (data ()) "hacks") "done"
 
-let first_hack () =
-  let files = List.filter Bj.Sub.id_ok (Array.to_list (Sys.readdir (hack_pending ()))) in
-  match List.sort compare files with [] -> None | id :: _ -> Some id
+let first_hack () = first_in (hack_pending ())
 
 let private_dir () =
   let dir = path (temp ()) "hack-private" in
