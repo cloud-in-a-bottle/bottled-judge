@@ -110,9 +110,7 @@ let verify body =
      abs (int_of_float (Unix.time ()) - time) > 300 ||
      not (valid_hex 128 signature && name_ok name) ||
      (author <> "" && (match String.split_on_char '@' author with
-       | [ username; domain ] -> domain <> name || String.length username < 3 ||
-           String.length username > 24 || not (String.for_all (function
-             'a'..'z' | '0'..'9' | '_' | '-' -> true | _ -> false) username)
+       | [ username; domain ] -> domain <> name || not (Account.username_ok username)
        | _ -> true)) ||
      (author = "" && csrf <> "") ||
      (author <> "" && not (valid_hex 32 csrf)) ||
