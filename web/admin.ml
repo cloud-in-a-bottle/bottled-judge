@@ -303,15 +303,16 @@ let delete_draft id =
 let published_page id dir =
   Bj.Schedule.advance (data ()) dir (int_of_float (Unix.time ()));
   let c = Bj.Contest.load dir in
-  let entries kind =
-    let folder = path (data ()) kind in
+  let entries read belongs folder =
     List.filter_map (fun file ->
       if not (Bj.Sub.id_ok file) then None else try
-        let s = Bj.Sub.read (path folder file) in
-        if s.contest = id then Some s else None
+        let entry = read (path folder file) in
+        if belongs entry then Some entry else None
       with _ -> None) (Array.to_list (Sys.readdir folder)) in
+  let submissions kind =
+    entries Bj.Sub.read (fun (s : Bj.Sub.t) -> s.contest = id) (path (data ()) kind) in
   let all = List.sort (fun a b -> String.compare b.Bj.Sub.id a.id)
-    (List.append (entries "pending") (entries "done")) in
+    (List.append (submissions "pending") (submissions "done")) in
   let recent = List.filteri (fun i _ -> i < 50) all in
   let rows = List.map (fun (s : Bj.Sub.t) ->
     let status = match s.result with None -> "pending" | Some r -> r.verdict in
@@ -327,12 +328,8 @@ let published_page id dir =
         else "Hacks closed; finalizing"
     | Bj.Contest.Finished -> "Finished" in
   let hacks kind =
-    let folder = path (path (data ()) "hacks") kind in
-    List.filter_map (fun name ->
-      if not (Bj.Sub.id_ok name) then None else try
-        let h = Bj.Hack.read (path folder name) in
-        if h.contest = id then Some h else None
-      with _ -> None) (Array.to_list (Sys.readdir folder)) in
+    entries Bj.Hack.read (fun (h : Bj.Hack.t) -> h.contest = id)
+      (path (path (data ()) "hacks") kind) in
   let hack_rows = List.map (fun (h : Bj.Hack.t) ->
     let applied = path (path (path (data ()) "hacks") "done") (h.id ^ ".applied") in
     let result = if h.result = Some Bj.Hack.Success && not (Sys.file_exists applied) then "pending"
