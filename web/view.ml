@@ -20,7 +20,4 @@ let send ?(headers = []) status kind body =
   List.iter (fun (k, v) -> Printf.printf "%s: %s\r\n" k v) headers;
   Printf.printf "\r\n%s" body
 
-let hex s =
-  let b = Buffer.create (2 * String.length s) in
-  String.iter (fun c -> Printf.bprintf b "%02x" (Char.code c)) s;
-  Buffer.contents b
+let hex = Bj.Crypto.hex
