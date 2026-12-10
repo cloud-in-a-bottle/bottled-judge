@@ -403,6 +403,8 @@ let prepare () =
   access (Bj.Admin_data.drafts (data ())) 1000 1000 0o700;
   ensure (path (data ()) "accounts") 0o700;
   access (path (data ()) "accounts") 1000 1000 0o700;
+  ensure (path (data ()) "certificates") 0o700;
+  access (path (data ()) "certificates") 1000 1000 0o700;
   ensure (path (data ()) "sessions") 0o700;
   access (path (data ()) "sessions") 1000 1000 0o700;
   let keys = path (data ()) "keys" in

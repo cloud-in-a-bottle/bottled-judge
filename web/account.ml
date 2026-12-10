@@ -161,7 +161,7 @@ let users () =
 
 let navigation user =
   "<nav>" ^ View.link "/" "Contests" ^ " | " ^ View.link "/problemset" "Problemset" ^
-  " | " ^ View.link "/join" "Join contest" ^
+  " | " ^ View.link "/certificates" "Certificates" ^ " | " ^ View.link "/join" "Join contest" ^
   (match user with
   | None -> " | " ^ View.link "/login" "Sign in" ^ " | " ^ View.link "/signup" "Sign up"
   | Some account -> " | " ^ View.link "/account" account.author ^

@@ -381,6 +381,7 @@ let route () =
       List.mem phase [ "running"; "finished" ] -> problemset phase
   | [ ""; "theme.css" ] when env "REQUEST_METHOD" = "GET" ->
       View.send "200 OK" "text/css; charset=utf-8" (Bj.File.read "/src/web/theme.css")
+  | "" :: "certificates" :: tail -> Certificate.handle tail
   | [ ""; "api"; "federation"; "v1"; "key" ] when env "REQUEST_METHOD" = "GET" -> Peer.public_key ()
   | [ ""; "join" ] -> Peer.handle_join ()
   | [ ""; page ] when List.mem page [ "signup"; "login"; "logout"; "account" ] -> Account.handle page
