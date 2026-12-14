@@ -28,3 +28,7 @@ table { display: block; width: 100%; max-width: 100%; overflow-x: auto; border-c
 th, td { padding: 3px 6px; border: 1px solid #cfd2d4; text-align: left; }
 th { background: #ebedee; }
 pre { max-width: 100%; overflow-x: auto; padding: 8px; border: 1px solid #cfd2d4; background: #fcfcfc; }
+.certificate-contest .scoreline { padding: 5px 7px; border-left: 2px solid #355688; background: #ebedee; margin: 9px 0 13px; }
+.certificate-contest .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.certificate-contest table { display: table; width: 100%; }
+@media(max-width: 650px) { .certificate-contest table { display: block; overflow-x: auto; } }
